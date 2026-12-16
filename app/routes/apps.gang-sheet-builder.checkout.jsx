@@ -86,10 +86,21 @@ async function createCheckoutProductForItem(gql, item) {
     item.productTitle ||
     `Custom DTF Gang Sheet${item.sheetFt ? ` — ${item.sheetFt} ft` : ""}${item.film ? ` (${item.film})` : ""}`;
 
+  // The storefront already uploaded the exported artwork to Shopify Files
+  // (via /apps/gang-sheet-builder/upload) before calling this endpoint, so
+  // artworkUrl/previewUrl is already a cdn.shopify.com URL — hand it straight
+  // to productCreate's media field so the hidden product (and therefore the
+  // draft order line item) carries the actual design, not just a text
+  // attribute pointing at it.
+  const imageUrl = item.previewUrl ?? item.artworkUrl ?? item._Preview ?? item._Artwork ?? item.Preview ?? item.Artwork;
+  const mediaInput = imageUrl
+    ? [{ originalSource: String(imageUrl), alt: title, mediaContentType: "IMAGE" }]
+    : [];
+
   const productData = await gql(
     `#graphql
-    mutation productCreate($product: ProductCreateInput!) {
-      productCreate(product: $product) {
+    mutation productCreate($product: ProductCreateInput!, $media: [CreateMediaInput!]) {
+      productCreate(product: $product, media: $media) {
         product { id variants(first: 1) { nodes { id } } }
         userErrors { field message }
       }
@@ -102,6 +113,7 @@ async function createCheckoutProductForItem(gql, item) {
         vendor: "Gang Sheet Builder",
         tags: ["gang-sheet-checkout"],
       },
+      media: mediaInput,
     },
   );
 
