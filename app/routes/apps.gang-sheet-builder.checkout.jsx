@@ -54,17 +54,19 @@ async function cleanupCheckoutProducts(gql, productIds) {
   );
 }
 
-// Line-item attributes shown on the order so production knows what to print.
+// Keep accepting legacy attribute names while writing private keys for checkout.
 function buildCustomAttributes(item) {
   const attrs = [];
   if (item.sheetFt) attrs.push({ key: "Sheet Length", value: `${item.sheetFt} ft` });
   if (item.film) attrs.push({ key: "Film", value: String(item.film) });
   if (item.imageCount != null)
     attrs.push({ key: "Images", value: String(item.imageCount) });
-  if (item.artworkUrl)
-    attrs.push({ key: "Artwork", value: String(item.artworkUrl) });
-  if (item.previewUrl)
-    attrs.push({ key: "Preview", value: String(item.previewUrl) });
+  const artworkUrl = item.artworkUrl ?? item._Artwork ?? item.Artwork;
+  const previewUrl = item.previewUrl ?? item._Preview ?? item.Preview;
+  if (artworkUrl)
+    attrs.push({ key: "_Artwork", value: String(artworkUrl) });
+  if (previewUrl)
+    attrs.push({ key: "_Preview", value: String(previewUrl) });
   return attrs;
 }
 

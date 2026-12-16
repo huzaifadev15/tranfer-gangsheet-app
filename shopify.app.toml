@@ -60,4 +60,4 @@ redirect_urls = [
 
 [build]
 automatically_update_urls_on_dev = true
-dev_store_url = "jur51m-4z.myshopify.com"
+dev_store_url = "fineyst-transfers-dev.myshopify.com"
