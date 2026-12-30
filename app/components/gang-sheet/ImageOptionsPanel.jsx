@@ -229,7 +229,7 @@ export default function ImageOptionsPanel({
         </button>
         <button type="button" className="gsb-tool-btn" onClick={onReset}>
           <span aria-hidden="true">↺</span>
-          Reset
+          Resize
         </button>
       </div>
 

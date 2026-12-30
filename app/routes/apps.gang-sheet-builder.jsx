@@ -18,6 +18,30 @@ function parseSheetFt(raw) {
   return Math.min(MAX_SHEET_FT, Math.round(ft * 2) / 2);
 }
 
+// Per-size price/variant table the PDP appends as `?sizes=` (JSON) so the
+// builder can re-price the sheet when the customer changes size in the
+// editor instead of staying stuck on whatever size was active on the PDP.
+function parseSizeTable(raw) {
+  if (!raw) return null;
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(parsed)) return null;
+  const entries = parsed
+    .map((entry) => ({
+      ft: parseSheetFt(entry?.ft),
+      variantId: entry?.variantId || null,
+      price: entry?.price || null,
+      compare: entry?.compare || null,
+      discount: entry?.discount || null,
+    }))
+    .filter((entry) => entry.ft);
+  return entries.length ? entries : null;
+}
+
 export const loader = async ({ request }) => {
   const { session } = await authenticate.public.appProxy(request);
   const url = new URL(request.url);
@@ -30,13 +54,14 @@ export const loader = async ({ request }) => {
     initialFilm: params.get("film") || null,
     initialPrice: params.get("price") || null,
     initialVariantId: params.get("variant") || null,
+    sizeTable: parseSizeTable(params.get("sizes")),
   };
 };
 
 export const meta = () => [{ title: "Gang Sheet Builder" }];
 
 export default function GangSheetBuilderRoute() {
-  const { shop, initialSheetFt, initialFilm, initialPrice, initialVariantId } =
+  const { shop, initialSheetFt, initialFilm, initialPrice, initialVariantId, sizeTable } =
     useLoaderData();
   return (
     <EditorMount
@@ -45,6 +70,7 @@ export default function GangSheetBuilderRoute() {
       initialFilm={initialFilm}
       initialPrice={initialPrice}
       initialVariantId={initialVariantId}
+      sizeTable={sizeTable}
     />
   );
 }

@@ -58,6 +58,7 @@ export default function GangSheetBuilderApp({
   initialFilm = null,
   initialPrice = null,
   initialVariantId = null,
+  sizeTable = null,
 }) {
   const canvasElRef = useRef(null);
   const viewportRef = useRef(null);
@@ -88,6 +89,22 @@ export default function GangSheetBuilderApp({
   const [recolorTarget, setRecolorTarget] = useState(null);
   const [busyOp, setBusyOp] = useState(null);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
+
+  // Looked up by the current sheet length so the price badge and checkout
+  // re-price the sheet as the customer changes size in the editor, instead
+  // of staying stuck on whatever size was selected on the PDP before the
+  // "Build Your Own Gang Sheet" link was clicked.
+  const sizeByFt = useMemo(() => {
+    const map = new Map();
+    for (const entry of sizeTable || []) {
+      if (entry?.ft) map.set(entry.ft, entry);
+    }
+    return map;
+  }, [sizeTable]);
+
+  const currentSize = sizeByFt.get(sheetLengthFt) ?? null;
+  const displayPrice = currentSize?.price || initialPrice;
+  const displayVariantId = currentSize?.variantId || initialVariantId;
 
   const allowOverlaps = settings.allowOverlaps;
   const setAllowOverlaps = useCallback(
@@ -373,9 +390,9 @@ export default function GangSheetBuilderApp({
       const uploadData = await uploadRes.json();
       if (!uploadData.success) throw new Error(uploadData.error || "Upload failed.");
 
-      // 3. Parse price — initialPrice may be a formatted string like "$16.99".
-      const unitPrice = initialPrice
-        ? parseFloat(String(initialPrice).replace(/[^0-9.]/g, "")) || null
+      // 3. Parse price — displayPrice may be a formatted string like "$16.99".
+      const unitPrice = displayPrice
+        ? parseFloat(String(displayPrice).replace(/[^0-9.]/g, "")) || null
         : null;
 
       // 4. Create the draft order.
@@ -383,7 +400,7 @@ export default function GangSheetBuilderApp({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          variantId: initialVariantId || null,
+          variantId: displayVariantId || null,
           sheetFt: sheetLengthFt,
           film: material,
           imageCount: items.length,
@@ -402,7 +419,7 @@ export default function GangSheetBuilderApp({
       setErrorMsg(err.message || "Could not proceed to checkout. Please try again.");
       setCheckoutBusy(false);
     }
-  }, [canvasApi, items, sheetLengthFt, material, initialVariantId, initialPrice]);
+  }, [canvasApi, items, sheetLengthFt, material, displayVariantId, displayPrice]);
 
   const handleZoomFit = useCallback(() => {
     const el = viewportRef.current;
@@ -520,12 +537,12 @@ export default function GangSheetBuilderApp({
             Back
           </a>
           <span className="gsb-topbar-eyebrow">Gang Sheet Builder</span>
-          {initialPrice && (
+          {displayPrice && (
             <span
               className="gsb-topbar-price"
-              data-variant-id={initialVariantId || undefined}
+              data-variant-id={displayVariantId || undefined}
             >
-              {initialPrice}
+              {displayPrice}
               <em>{sheetLengthFt} ft selected</em>
             </span>
           )}
